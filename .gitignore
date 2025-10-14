@@ -1,0 +1,3 @@
+_build_history.py
+*.pyc
+__pycache__/
