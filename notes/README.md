@@ -13,3 +13,9 @@ report issues and agency managers track them in a small web dashboard.
 - PostgreSQL — proper relational schema, not NoSQL.
 - Telegram Bot API — webhook delivery, not polling.
 - OpenAI — classify free-form tenant complaints into priority + category.
+
+## Target user
+
+Small to mid-size building management agencies in Montenegro. Each agency
+runs a handful of buildings (5–50). The current workflow is manual phone
+calls. We need something they can actually adopt without IT staff.
