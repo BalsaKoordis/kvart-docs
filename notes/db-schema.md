@@ -6,3 +6,11 @@ Core entities to start:
 - User (tenant) — telegram_id, building, apartment_number
 - Ticket — description, priority, status
 - Worker (majstor) — name, specialty, contact_phone
+
+## Priority levels
+
+Inspired by Zakon o stanovanju Crne Gore:
+- P1 Hitno — immediate (broken pipe, flooding, stuck elevator)
+- P2 Visoko — within 10 days (critical shared systems)
+- P3 Srednje — 15-30 days (routine)
+- P4 Redovno — scheduled (cleaning, inspections)
