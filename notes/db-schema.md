@@ -14,3 +14,11 @@ Inspired by Zakon o stanovanju Crne Gore:
 - P2 Visoko — within 10 days (critical shared systems)
 - P3 Srednje — 15-30 days (routine)
 - P4 Redovno — scheduled (cleaning, inspections)
+
+## Status enum
+
+- open
+- in_progress
+- closed
+
+Tickets always start as open. Worker assignment moves them to in_progress.
