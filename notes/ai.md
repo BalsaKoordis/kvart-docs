@@ -10,3 +10,15 @@ the background and creates the actual ticket row.
 
 This decoupling means we can update the classifier prompt without
 changing how the bot talks.
+
+## Classifier output shape
+
+```json
+{
+  "category": "electrical|plumbing|heating|general|other",
+  "priority": "p1_hitno|p2_visoko|p3_srednje|p4_redovno",
+  "out_of_scope": false
+}
+```
+
+`out_of_scope` covers private apartment issues (managers don't fix those).
