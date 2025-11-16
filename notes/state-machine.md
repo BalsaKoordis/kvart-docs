@@ -16,3 +16,9 @@ awaiting_apt_number
 active
    -> all subsequent messages go through OpenAI -> ticket
 ```
+
+## Webhook delivery
+
+Use POST /webhook/telegram. Telegram delivers updates over HTTPS,
+no polling needed. Webhook URL has to be public and not localhost
+(Telegram refuses private hosts).
