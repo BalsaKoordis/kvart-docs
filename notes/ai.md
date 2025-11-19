@@ -22,3 +22,11 @@ changing how the bot talks.
 ```
 
 `out_of_scope` covers private apartment issues (managers don't fix those).
+
+## Twilio P1 escalation
+
+For P1 incidents we should ALSO trigger a phone call to the building
+manager — Telegram is not reliable enough for emergencies (manager
+may have notifications muted).
+
+Twilio voice TwiML: <Response><Say>...</Say></Response>
