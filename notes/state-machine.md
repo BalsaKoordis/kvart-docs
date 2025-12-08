@@ -22,3 +22,9 @@ active
 Use POST /webhook/telegram. Telegram delivers updates over HTTPS,
 no polling needed. Webhook URL has to be public and not localhost
 (Telegram refuses private hosts).
+
+## Edge case — invalid building code
+
+Tenant types something garbage when asked for building code. We re-ask
+politely without resetting the conversation. Same for non-integer
+apartment number.
