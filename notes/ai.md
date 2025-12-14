@@ -30,3 +30,10 @@ manager — Telegram is not reliable enough for emergencies (manager
 may have notifications muted).
 
 Twilio voice TwiML: <Response><Say>...</Say></Response>
+
+## Language detection
+
+Tenants in CG mostly speak Montenegrin/Serbian, but realistically we'll
+see Albanian, Turkish (older residents from diaspora), and English
+(foreign owners). The classifier prompt should be language-agnostic;
+the conversational model should reply in the tenant's language.
