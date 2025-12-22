@@ -10,4 +10,12 @@ SECRET_KEY
 DASHBOARD_USERNAME, DASHBOARD_PASSWORD
 ```
 
-Twilio later when we wire P1 calls.
+Twilio P1 calls (optional, only needed when escalation enabled):
+
+```
+TWILIO_ACCOUNT_SID
+TWILIO_AUTH_TOKEN
+TWILIO_FROM_NUMBER
+TWILIO_VOICE_MESSAGE_URL
+```
+
