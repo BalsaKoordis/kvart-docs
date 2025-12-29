@@ -19,3 +19,7 @@ report issues and agency managers track them in a small web dashboard.
 Small to mid-size building management agencies in Montenegro. Each agency
 runs a handful of buildings (5–50). The current workflow is manual phone
 calls. We need something they can actually adopt without IT staff.
+
+## Status
+
+Notes phase. Implementation starts Q1.
