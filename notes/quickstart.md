@@ -18,3 +18,11 @@ python -m venv venv
 .\venv\Scripts\activate
 pip install -r requirements.txt
 ```
+
+## 2. Postgres
+
+```bash
+createdb -U postgres e_upravnik
+```
+
+Set POSTGRES_* in .env so the app can connect.
