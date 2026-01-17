@@ -19,3 +19,7 @@ TWILIO_FROM_NUMBER
 TWILIO_VOICE_MESSAGE_URL
 ```
 
+
+## .env.example template (full)
+
+Will ship one in the repo so people don't have to copy from these notes.
