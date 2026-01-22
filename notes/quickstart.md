@@ -26,3 +26,11 @@ createdb -U postgres e_upravnik
 ```
 
 Set POSTGRES_* in .env so the app can connect.
+
+## 3. Seed sample data
+
+```bash
+python scripts/init_database.py
+```
+
+Inserts 3 buildings (ZGRADA001, ZGRADA002, ZGRADA003) and a few workers.
