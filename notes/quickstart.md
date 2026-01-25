@@ -34,3 +34,11 @@ python scripts/init_database.py
 ```
 
 Inserts 3 buildings (ZGRADA001, ZGRADA002, ZGRADA003) and a few workers.
+
+## 4. Debug mode
+
+```ini
+DEBUG=True
+```
+
+Enables verbose logging, shows stack traces in 500 errors, exposes /config.
