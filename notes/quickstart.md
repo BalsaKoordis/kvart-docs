@@ -42,3 +42,12 @@ DEBUG=True
 ```
 
 Enables verbose logging, shows stack traces in 500 errors, exposes /config.
+
+## Command reference
+
+| Command | Purpose |
+|---------|---------|
+| `python app/main.py` | start server |
+| `python scripts/init_database.py` | seed sample data |
+| `python scripts/setup_webhook.py` | manually register webhook |
+| `python scripts/test_api.py` | functional tests |
