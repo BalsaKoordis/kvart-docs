@@ -22,3 +22,17 @@ unregistered -> awaiting_building_code -> awaiting_apt_number -> active
 
 `active` is sticky — once a tenant is registered, every subsequent
 message goes through the AI dispatch path, no more state transitions.
+
+## AI dispatch pipeline
+
+```
+incoming text
+  |
+  +--> get_ai_response()      -> reply text -> Telegram sendMessage
+  |
+  +--> classify_message()     -> {category, priority}
+         -> TicketService.create_ticket(...)
+              -> if priority == p1_hitno: CallService.call_manager()
+```
+
+Both OpenAI calls happen in parallel via asyncio.gather().
