@@ -36,3 +36,10 @@ incoming text
 ```
 
 Both OpenAI calls happen in parallel via asyncio.gather().
+
+## Error handling
+
+- Telegram webhook always returns 200, even on errors. This stops
+  Telegram from retrying the same update repeatedly while we're broken.
+- OpenAI errors -> fallback text "Trenutno imam tehničkih poteškoća..."
+- DB errors -> log + same fallback to tenant.
