@@ -22,3 +22,9 @@ Inspired by Zakon o stanovanju Crne Gore:
 - closed
 
 Tickets always start as open. Worker assignment moves them to in_progress.
+
+## Refined schema
+
+Adding `ApartmentCode` for per-unit pre-issued codes — so agencies
+can print QR flyers per apartment without us needing to know the
+tenant's identity ahead of time.
