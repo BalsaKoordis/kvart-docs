@@ -43,3 +43,10 @@ Both OpenAI calls happen in parallel via asyncio.gather().
   Telegram from retrying the same update repeatedly while we're broken.
 - OpenAI errors -> fallback text "Trenutno imam tehničkih poteškoća..."
 - DB errors -> log + same fallback to tenant.
+
+## Performance notes
+
+- All I/O is async (asyncpg, httpx)
+- DB connection pool: 20 (asyncpg default is fine for our load)
+- Per-tenant message roundtrip ~1-2s (OpenAI dominates)
+- 100+ concurrent users should be trivial
