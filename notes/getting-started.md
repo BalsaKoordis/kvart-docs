@@ -25,3 +25,17 @@ createdb -U postgres e_upravnik
 python scripts/init_database.py
 python app/main.py
 ```
+
+## Troubleshooting
+
+### Webhook not receiving messages
+- TELEGRAM_WEBHOOK_URL must be public HTTPS, not localhost
+- Re-run scripts/setup_webhook.py
+
+### DB connection refused
+- Verify Postgres is running
+- Check POSTGRES_HOST in .env
+
+### Dashboard redirects to /login
+- SECRET_KEY, DASHBOARD_USERNAME, DASHBOARD_PASSWORD must all be set
+- SECRET_KEY must stay consistent across restarts (cookie signing)
