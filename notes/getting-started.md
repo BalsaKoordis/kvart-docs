@@ -39,3 +39,14 @@ python app/main.py
 ### Dashboard redirects to /login
 - SECRET_KEY, DASHBOARD_USERNAME, DASHBOARD_PASSWORD must all be set
 - SECRET_KEY must stay consistent across restarts (cookie signing)
+
+## Security checklist (production)
+
+- [ ] DEBUG=False
+- [ ] SECRET_KEY is long and random (not the default)
+- [ ] DASHBOARD_PASSWORD is not "admin"
+- [ ] .env is in .gitignore (never committed)
+- [ ] PostgreSQL has a strong password
+- [ ] HTTPS enabled
+- [ ] Database backups configured
+- [ ] OpenAI API key has spend limits
