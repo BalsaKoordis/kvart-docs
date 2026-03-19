@@ -8,3 +8,10 @@ Railway looks good:
 Heroku also works (basically same Procfile).
 
 Don't bother with Docker / k8s for the MVP.
+
+## Railway specifics
+
+- DATABASE_URL is injected automatically by the Postgres plugin.
+- App reads it directly if POSTGRES_* are not all set.
+- Rewrite postgres:// -> postgresql+asyncpg:// (Railway uses the legacy scheme).
+- POSTGRES_PORT may be injected empty -> handle that explicitly.
