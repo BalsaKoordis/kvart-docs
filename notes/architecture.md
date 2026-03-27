@@ -50,3 +50,14 @@ Both OpenAI calls happen in parallel via asyncio.gather().
 - DB connection pool: 20 (asyncpg default is fine for our load)
 - Per-tenant message roundtrip ~1-2s (OpenAI dominates)
 - 100+ concurrent users should be trivial
+
+## Key design decisions
+
+1. Webhook over polling — real-time, no wasted API calls
+2. Fully async — asyncpg + httpx + asyncio everywhere
+3. State machine for registration — easy to extend (will add language step later)
+4. Two OpenAI models — fast mini for chat, accurate full for classification
+5. Twilio for P1 — Telegram alone is not reliable for emergencies
+6. Server-rendered HTML — no SPA build step, easier for non-frontend devs
+7. SQLAlchemy ORM — kills SQL injection at the door
+8. Cookie sessions — stateless, scales horizontally for free
