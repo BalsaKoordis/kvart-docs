@@ -20,6 +20,6 @@ Small to mid-size building management agencies in Montenegro. Each agency
 runs a handful of buildings (5–50). The current workflow is manual phone
 calls. We need something they can actually adopt without IT staff.
 
-## Status (end of Jan)
+## Status (end of Mar)
 
-Notes consolidated, ready to start implementation in February.
+Notes complete. Starting implementation next week.
