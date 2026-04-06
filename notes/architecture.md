@@ -61,3 +61,8 @@ Both OpenAI calls happen in parallel via asyncio.gather().
 6. Server-rendered HTML — no SPA build step, easier for non-frontend devs
 7. SQLAlchemy ORM — kills SQL injection at the door
 8. Cookie sessions — stateless, scales horizontally for free
+
+## Build progress (Apr 6)
+
+- Ticket creation P1-P4 working
+- Dashboard buildings overview working
