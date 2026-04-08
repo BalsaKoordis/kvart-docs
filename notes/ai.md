@@ -37,3 +37,10 @@ Tenants in CG mostly speak Montenegrin/Serbian, but realistically we'll
 see Albanian, Turkish (older residents from diaspora), and English
 (foreign owners). The classifier prompt should be language-agnostic;
 the conversational model should reply in the tenant's language.
+
+## Apr 8 — clarification loop
+
+Classifier was getting stuck asking the same question twice. Fixed by:
+- caching previously-asked clarifications in conversation context
+- forcing a decision after 2 consecutive questions
+- detecting 'ne znam' / 'I don't know' patterns and treating them as classifier_decide
