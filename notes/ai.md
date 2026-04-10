@@ -38,9 +38,6 @@ see Albanian, Turkish (older residents from diaspora), and English
 (foreign owners). The classifier prompt should be language-agnostic;
 the conversational model should reply in the tenant's language.
 
-## Apr 8 — clarification loop
+## Apr 10 — priority rules
 
-Classifier was getting stuck asking the same question twice. Fixed by:
-- caching previously-asked clarifications in conversation context
-- forcing a decision after 2 consecutive questions
-- detecting 'ne znam' / 'I don't know' patterns and treating them as classifier_decide
+Multiple complaints in one message don't escalate priority. Tightened P1 -> only genuine emergencies (flooding, stuck elevator, gas leak). Background processing for ticket creation so tenant gets reply immediately.
