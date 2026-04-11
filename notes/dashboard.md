@@ -17,3 +17,7 @@ Cookie-based. Stateless server (no Redis or session store needed).
 
 Middleware `require_dashboard_auth` checks `session["authenticated"]`
 and redirects to /login otherwise.
+
+## Apr 11 — landing + auth
+
+Public landing page shipped. Login route protects /dashboard/*. SEO basics in place (sitemap.xml, robots.txt, JSON-LD).
