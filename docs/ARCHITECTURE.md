@@ -172,6 +172,28 @@ POST /dashboard/building/{id}/poll        →  create yes/no poll, broadcast (Gr
 POST /dashboard/building/{id}/poll/{id}/close →  close poll (Grad)
 ```
 
+## Admin Flow (Koordis operators only)
+
+```
+POST /login →  same as above, but Agency.is_admin = True
+               → session["is_admin"] = True
+               → redirect to /admin
+
+GET  /admin               →  overview: agency count, buildings, revenue, outstanding
+GET  /admin/agencies      →  all agencies with tier, building count, monthly cost
+POST /admin/agencies/new  →  create new agency account
+GET  /admin/agencies/{id} →  agency detail: profile, subscription, billing history
+POST /admin/agencies/{id}/update           →  edit name/email/billing_email
+POST /admin/agencies/{id}/subscription     →  change tier (temelj/kvart/grad)
+POST /admin/agencies/{id}/extra-buildings  →  grant overage building slots
+POST /admin/agencies/{id}/reset-password   →  set new hashed password
+POST /admin/agencies/{id}/billing/generate →  create AgencyBilling record for period
+POST /admin/agencies/{id}/billing/{bid}/pay    →  mark invoice paid
+POST /admin/agencies/{id}/billing/{bid}/delete →  remove invoice
+```
+
+---
+
 ## Database
 
 ### Relationships
