@@ -196,6 +196,19 @@ id, poll_id (FK), user_id (FK), vote: bool (True=Yes/False=No), created_at
 UniqueConstraint: one vote per user per poll
 ```
 
+## Subscription Tiers
+
+| Tier | Price | Building Limit | Features |
+|------|-------|---------------|----------|
+| Temelj | 180 €/mj | 30 | Core ticketing, AI dispatch, QR codes, debt tracking |
+| Kvart | 400 €/mj | 30 + overages | + billing, payments, installment plans, analytics, notifications, debt reminders |
+| Grad | 900 €+/mj | 200 + overages | + polls, mass text, sub-agency accounts, subcontractor routing |
+
+Overage buildings are billed per-building per month:
+- Temelj: 6.00 €/building
+- Kvart: 5.00 €/building
+- Grad: 4.00 €/building
+
 ---
 
 ## Priority Tiers (Zakon o Stanovanju CG)
