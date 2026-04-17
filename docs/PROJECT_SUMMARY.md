@@ -209,6 +209,15 @@ Overage buildings are billed per-building per month:
 - Kvart: 5.00 €/building
 - Grad: 4.00 €/building
 
+Feature gates are enforced at the API level via `_can(package, feature)` in `dashboard.py`:
+```python
+TIER_FEATURES = {
+    "temelj": {"debt_management", "qr_codes"},
+    "kvart":  {"debt_management", "qr_codes", "billing", "payments", "notifications"},
+    "grad":   {"debt_management", "qr_codes", "billing", "payments", "notifications", "mass_text", "polls", "subcontractors"},
+}
+```
+
 ---
 
 ## Priority Tiers (Zakon o Stanovanju CG)
