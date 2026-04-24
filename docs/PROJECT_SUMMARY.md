@@ -290,6 +290,20 @@ POST /admin/reset-all
 
 ---
 
+## Automated Debt Reminders (APScheduler)
+
+Configured in `app/services/scheduler.py`:
+- **Current:** Daily at 12:00 UTC (for testing)
+- **Production:** Change to `day=1, hour=12, minute=0` for monthly on the 1st
+
+Each reminder message contains:
+- Tenant's current debt or credit balance
+- Closed tickets this month (max 5, with category labels)
+- Number of cleaning/maintenance events this month
+- Translated to tenant's preferred language (sr/en/sq/tr/de/it)
+
+---
+
 ## Performance
 
 - ~1–2 s message-to-reply (including OpenAI call)
