@@ -296,5 +296,3 @@ POST /admin/reset-all
 - 20 pooled DB connections (asyncpg)
 - 100+ concurrent users
 - Stateless — scales horizontally
-
-<!-- apr19: pricing strip wired up on landing page, removed from in-dashboard tier badge per agency-feedback -->
