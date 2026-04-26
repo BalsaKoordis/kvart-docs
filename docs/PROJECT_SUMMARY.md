@@ -310,3 +310,5 @@ Each reminder message contains:
 - 20 pooled DB connections (asyncpg)
 - 100+ concurrent users
 - Stateless — scales horizontally
+
+<!-- apr26: billing report PDF auto-attached to reminder Viber messages -->
