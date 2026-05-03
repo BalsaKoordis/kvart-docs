@@ -335,3 +335,5 @@ The app is stateless — scale horizontally by adding more instances behind the 
 6. **Server-rendered HTML** — Jinja2 + Tailwind, no frontend build step required
 7. **SQLAlchemy ORM** — prevents SQL injection, type-safe queries
 8. **Cookie sessions** — stateless; `SECRET_KEY` is the only shared secret
+
+<!-- may3: page forwarding behaviour fixed in middleware -->
