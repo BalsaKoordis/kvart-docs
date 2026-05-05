@@ -311,4 +311,4 @@ Each reminder message contains:
 - 100+ concurrent users
 - Stateless — scales horizontally
 
-<!-- apr26: billing report PDF auto-attached to reminder Viber messages -->
+<!-- may5: frontend overhaul shipped — bold coloring + cosmetic polish -->
