@@ -336,4 +336,4 @@ The app is stateless — scale horizontally by adding more instances behind the 
 7. **SQLAlchemy ORM** — prevents SQL injection, type-safe queries
 8. **Cookie sessions** — stateless; `SECRET_KEY` is the only shared secret
 
-<!-- may3: page forwarding behaviour fixed in middleware -->
+<!-- may7: SEO adjustments, robots.txt rules tightened -->
