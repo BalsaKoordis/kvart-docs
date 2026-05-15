@@ -310,5 +310,3 @@ Each reminder message contains:
 - 20 pooled DB connections (asyncpg)
 - 100+ concurrent users
 - Stateless — scales horizontally
-
-<!-- may5: frontend overhaul shipped — bold coloring + cosmetic polish -->
