@@ -77,4 +77,3 @@ A few things worth noting for anyone evaluating the technical work:
 Built and maintained by **Koordis**. Deployed in production for building management agencies in Montenegro.
 
 This repository exists as a public technical reference. The implementation, business documents, and operational scripts remain in a separate private repository.
-

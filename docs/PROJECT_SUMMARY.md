@@ -196,6 +196,35 @@ id, poll_id (FK), user_id (FK), vote: bool (True=Yes/False=No), created_at
 UniqueConstraint: one vote per user per poll
 ```
 
+### TenantTransaction
+```
+id, user_id (FK), amount (Numeric), description, reference_number, created_at
+— Full financial ledger per tenant: negative = debt charge, positive = payment received
+```
+
+### InstallmentPlan
+```
+id, building_id (FK), agency_id (FK), description, total_amount, installment_count
+installments_charged (default=1), is_complete, created_at
+— Split large charges (e.g. roof repair) into monthly installments
+```
+
+### AgencyBilling
+```
+id, agency_id (FK), billing_period ("YYYY-MM"), package_type
+building_count, included_buildings, extra_buildings
+base_amount, extra_amount, total_amount
+is_paid, paid_at, notes, created_at
+```
+
+### MaintenanceLog
+```
+id, building_id (FK), created_at (indexed)
+— One row per cleaning event; counted for monthly debt reminder messages
+```
+
+---
+
 ## Subscription Tiers
 
 | Tier | Price | Building Limit | Features |

@@ -283,5 +283,3 @@ python scripts/init_database.py
 - Add buildings and workers via the dashboard or directly in the DB
 - Deploy to Railway or Heroku — see README.md for deployment instructions
 - Check ARCHITECTURE.md for system design details
-
-<!-- apr14: QR flyer + debt tracking notes wired up in dashboard -->
