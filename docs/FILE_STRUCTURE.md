@@ -1,102 +1,105 @@
 # File Structure
 
 ```
-E-Upravnik/
+kvart/
 │
 ├── app/                                  # Main application package
-│   ├── main.py                           # FastAPI entry: lifespan, middleware, root + SEO routes
-│   │                                     # (/, /funkcionalnosti, /cijene, /o-nama, /kontakt,
-│   │                                     #  /health, /robots.txt, /sitemap.xml, /favicon.ico)
+│   ├── main.py                           # FastAPI entry: lifespan (migrations, webhook w/ secret,
+│   │                                     # monthly scheduler), middleware stack, marketing routes,
+│   │                                     # SEO endpoints (/robots.txt, /sitemap.xml), /kontakt leads
+│   ├── marketing_copy.py                 # Public-site copy per audience (agency / resident), sr + en
+│   ├── i18n.py                           # Language resolution (sr/en) for the public site
 │   │
 │   ├── core/
-│   │   ├── config.py                     # Pydantic Settings — env vars, DB_URL builder
-│   │   └── database.py                   # Async SQLAlchemy engine, async_session, init_db, close_db
+│   │   ├── config.py                     # Pydantic Settings — env vars, DB URL builder,
+│   │   │                                 # derived Telegram webhook secret
+│   │   ├── database.py                   # Async engine, session factory, idempotent per-statement
+│   │   │                                 # migrations (columns, enums, backfills, unique indexes)
+│   │   ├── tiers.py                      # SINGLE SOURCE OF TRUTH: tier limits/prices/feature gates
+│   │   │                                 # + exact-sum installment math (split_installments)
+│   │   └── phone.py                      # E.164 normalization for Viber/SMS/WhatsApp deep links
 │   │
 │   ├── models/
 │   │   └── models.py                     # ORM models + enums:
-│   │                                     #   Agency, Building, User, Worker, Ticket,
-│   │                                     #   ApartmentCode, ConversationMessage,
-│   │                                     #   Poll, PollVote,
-│   │                                     #   AgencyBilling, TenantTransaction, InstallmentPlan,
-│   │                                     #   MaintenanceLog
-│   │                                     #   Enums: PackageTier, UserStatus, TicketStatus,
-│   │                                     #   TicketCategory, TicketPriority, WorkerSpecialty
-│   │
-│   ├── schemas/
-│   │   └── schemas.py                    # Pydantic request/response schemas
+│   │                                     #   Agency (multi-tenant root, sub-accounts, notify chat),
+│   │                                     #   Building, User, Worker (agency-level majstor pool),
+│   │                                     #   Ticket (closed_at), ApartmentCode, ConversationMessage,
+│   │                                     #   Poll, PollVote, AgencyBilling (unique per period),
+│   │                                     #   TenantTransaction (tx_type, reverses_tx_id, building_id),
+│   │                                     #   InstallmentPlan, MaintenanceLog
 │   │
 │   ├── api/
-│   │   ├── telegram_webhook.py           # POST /webhook/telegram → state_machine
-│   │   ├── dashboard.py                  # /dashboard/** — auth-guarded agency routes:
-│   │   │                                 #   buildings, tickets, codes, billing, debt reminders,
-│   │   │                                 #   tenant analytics, installments, maintenance log
-│   │   ├── admin.py                      # /admin/** — multi-tenant agency management
-│   │   │                                 #   (create/edit agencies, subscriptions, billing)
-│   │   └── auth.py                       # /login, /logout
+│   │   ├── telegram_webhook.py           # POST /webhook/telegram — secret-token verified,
+│   │   │                                 # background processing, poll-vote callbacks
+│   │   ├── dashboard.py                  # /dashboard/** — agency-scoped: buildings, tickets
+│   │   │                                 # (status/assign), codes (+CSV import), billing, charges,
+│   │   │                                 # payments, storno, reminders, analytics, polls, broadcast
+│   │   ├── workers.py                    # /dashboard/majstori — majstor pool CRUD + deep-link
+│   │   │                                 # dispatch page (Viber/SMS/WhatsApp)
+│   │   ├── admin.py                      # /admin/** — agency CRUD, subscriptions, invoicing
+│   │   └── auth.py                       # /login (rate-limited, lockout), /logout
 │   │
 │   ├── services/
-│   │   ├── db_service.py                 # CRUD service classes:
-│   │   │                                 #   UserService, BuildingService, TicketService,
-│   │   │                                 #   WorkerService, AgencyService, etc.
-│   │   ├── openai_service.py             # AI replies + ticket classification (GPT-4o family)
-│   │   ├── state_machine.py              # Tenant message routing by UserStatus
-│   │   ├── telegram_service.py           # sendMessage / sendDocument helpers
-│   │   ├── call_service.py               # Twilio P1 emergency voice calls
-│   │   ├── pdf_service.py                # Debt analytics card PDF generation
-│   │   ├── reminder_service.py           # Manual + scheduled debt reminders
-│   │   ├── scheduler.py                  # APScheduler — daily run at 12:00
-│   │   └── prompts.py                    # System prompts (sr/me)
+│   │   ├── db_service.py                 # CRUD service classes: Agency, User, Building, Ticket,
+│   │   │                                 # Worker, ApartmentCode, Message, Poll, Billing,
+│   │   │                                 # Transaction (ledger + storno), InstallmentPlan, …
+│   │   ├── openai_service.py             # AsyncOpenAI: classify (GPT-4o JSON), reply (GPT-4o-mini),
+│   │   │                                 # translate, notification polish
+│   │   ├── state_machine.py              # Tenant flow: language → one-time apartment code → active;
+│   │   │                                 # /LANG, /id commands; ticket creation + manager alerts
+│   │   ├── notify_service.py             # Manager Telegram alerts for new tickets
+│   │   │                                 # (building override → agency fallback)
+│   │   ├── telegram_service.py           # sendMessage / editMessageText / sendDocument via httpx
+│   │   ├── call_service.py               # Twilio P1 emergency calls (3 attempts, status polling)
+│   │   ├── pdf_service.py                # Tenant ledger PDF (Analitička kartica, ReportLab)
+│   │   ├── reminder_service.py           # Debt reminder composition + dispatch with PDF
+│   │   ├── scheduler.py                  # APScheduler — monthly reminders (1st, 12:00)
+│   │   └── prompts.py                    # System prompts (multi-language)
 │   │
 │   ├── templates/                        # Jinja2 + Tailwind CSS
-│   │   ├── base.html                     # Dashboard shell (sidebar + header)
-│   │   ├── landing.html                  # Public homepage
-│   │   ├── funkcionalnosti.html          # Public: features
-│   │   ├── cijene.html                   # Public: pricing
-│   │   ├── o_nama.html                   # Public: about
+│   │   ├── marketing/                    # Public site, audience-aware (agency / resident)
+│   │   │   ├── intro.html                # Homepage: brand entrance + audience chooser
+│   │   │   ├── landing.html              # /agencije and /stanari (one template, copy per audience)
+│   │   │   ├── base.html, _head.html     # Shared marketing layout + SEO <head>
+│   │   │   └── funkcionalnosti.html, cijene.html, o_nama.html
+│   │   ├── base.html                     # Dashboard shell (sidebar, tier badge, mobile nav)
 │   │   ├── login.html
-│   │   ├── dashboard.html                # Buildings overview
-│   │   ├── building.html                 # Per-building tickets, codes, billing
-│   │   ├── codes.html                    # Apartment code management
-│   │   ├── analytics_card.html           # Tenant debt analytics
-│   │   ├── flyer.html                    # Printable QR onboarding flyer
-│   │   └── admin/
-│   │       ├── base.html                 # Admin shell
-│   │       ├── dashboard.html            # Admin overview
-│   │       ├── agencies.html             # Agency list
-│   │       └── agency.html               # Per-agency detail
+│   │   ├── dashboard.html                # Portfolio overview, urgency-sorted
+│   │   ├── building.html                 # Tickets, tenants + balances, billing modals,
+│   │   │                                 # work-order modal, polls, installment plans
+│   │   ├── majstori.html                 # Majstor pool + compose-and-dispatch UI
+│   │   ├── codes.html                    # Apartment code management (bulk, CSV import)
+│   │   ├── analytics_card.html           # Tenant ledger: chart, running balance, storno, PDF export
+│   │   ├── flyer.html                    # Printable per-apartment QR onboarding flyer
+│   │   └── admin/                        # Admin panel (overview, agency list, agency detail)
 │   │
 │   └── static/
-│       ├── og-image.png                  # 1200×630 social share cover
-│       ├── favicon.ico                   # Multi-resolution legacy favicon
-│       ├── favicon-{16,32,192,512}.png   # PNG favicons
-│       ├── apple-touch-icon.png          # 180×180 iOS home-screen icon
-│       ├── naslovna.svg                  # Source SVG for og-image (Koordis cover)
-│       ├── profilna.svg                  # Source SVG favicon (modern browsers + brand logo)
-│       ├── BingSiteAuth.xml              # Bing Webmaster verification
-│       └── sitemap.xml
+│       ├── css/tokens.css                # Design tokens (two surface palettes)
+│       ├── og-image.png, favicons, brand SVGs
+│       └── BingSiteAuth.xml, sitemap.xml
+│
+├── tests/                                # pytest + pytest-asyncio
+│   ├── conftest.py                       # Forces throwaway SQLite + dummy keys — tests can never
+│   │                                     # touch production services
+│   ├── test_tiers.py                     # Installment splits sum exactly; gates/limits/prices
+│   │                                     # match the public pricing page
+│   ├── test_ledger.py                    # Storno restores ledger + balance; double-reversal refused
+│   └── test_workers.py                   # E.164 normalization; agency scoping; majstor deletion
+│                                         # detaches (never deletes) tickets
 │
 ├── scripts/
-│   ├── init_database.py                  # Seed sample buildings + workers
-│   ├── setup_webhook.py                  # Manually register Telegram webhook
-│   └── test_api.py                       # Functional tests
+│   ├── setup_webhook.py                  # Manually (re)register Telegram webhook with secret
+│   └── seed_cortex_demo.py               # Demo-environment seeder
 │
-├── docs/
-│   ├── ARCHITECTURE.md                   # System design, data flow
-│   ├── GETTING_STARTED.md                # Detailed setup + troubleshooting
-│   ├── QUICKSTART.md                     # 10-minute fast path
-│   ├── PROJECT_SUMMARY.md                # Executive overview
-│   └── FILE_STRUCTURE.md                 # This file
+├── docs/                                 # This documentation set
 │
-├── business/                             # Local-only (gitignored): plans, LoIs, izjave + .docx generators
-│
-├── run_bot.py                            # Local polling-mode bot runner (no webhook needed)
-├── requirements.txt
-├── .env.example
-├── .env                                  # Local config (gitignored)
+├── requirements.txt                      # Runtime dependencies
+├── requirements-dev.txt                  # pytest tooling (not installed in production)
+├── pytest.ini
+├── .env.example                          # All environment variables, commented
 ├── Procfile                              # web: uvicorn app.main:app --host 0.0.0.0 --port $PORT
 ├── nixpacks.toml                         # Nix-based build (Railway)
 ├── .python-version                       # 3.11
-├── .gitignore
 └── README.md
 ```
 
@@ -105,47 +108,25 @@ E-Upravnik/
 ## Key files
 
 ### app/main.py
-FastAPI entry point. `lifespan` initializes the database, registers the Telegram webhook, and starts the APScheduler for daily debt reminders. Adds `SessionMiddleware` and three HTTP middlewares: `redirect_old_domain`, `require_dashboard_auth`, `require_admin_auth`. Hosts SEO endpoints (`/robots.txt`, `/sitemap.xml`, `/favicon.ico`, `/BingSiteAuth.xml`) directly. Public root pages render Jinja2 templates; `/kontakt` form notifies admin via Telegram + SMTP email.
+FastAPI entry point. `lifespan` applies migrations, registers the Telegram webhook **with a secret token**, and starts the monthly APScheduler job. Middleware stack: `SessionMiddleware` (signed, https-only) → domain redirect → dashboard auth guard (which also re-resolves the agency's tier from the DB on every request, so admin-side tier changes apply without re-login) → admin guard → request logging.
 
-### app/core/config.py
-Pydantic `Settings`. `DB_URL` priority: `DATABASE_URL_OVERRIDE` → `DATABASE_URL` (Railway) → constructed from `POSTGRES_*` vars. Rewrites `postgres://` → `postgresql+asyncpg://` for Railway compatibility.
+### app/core/tiers.py
+The one place tier truth lives: building limits (25/60/150), monthly prices (180/400/900 €), overage prices (7/6/5 €), cumulative feature sets, and `split_installments()` — the exact-sum installment math used by the billing routes. Dashboard, admin, and billing all import from here; tests assert the values match the public pricing page.
 
 ### app/core/database.py
-Async SQLAlchemy engine over `asyncpg`. Exports `async_session` context manager, `get_db` FastAPI dependency, and `init_db()` / `close_db()`.
-
-### app/models/models.py
-All ORM models. Multi-tenant via `Agency` (PackageTier: TEMELJ / KVART / GRAD). Buildings, users, tickets, workers belong to an agency. Financial models: `AgencyBilling`, `TenantTransaction`, `InstallmentPlan`. Engagement: `Poll`, `PollVote`, `BroadcastMessage` (where present), `MaintenanceLog`.
-
-### app/api/telegram_webhook.py
-Receives Telegram updates, extracts message + callback_query, delegates to `StateMachine.handle_user_message()`. Always returns 200 OK to suppress Telegram retries.
+Async SQLAlchemy engine over asyncpg. `init_db()` runs idempotent migrations **one statement at a time** (each in its own try/except), covering column additions, PostgreSQL enum value patches, data backfills, and unique indexes — so a single failed statement is logged and skipped instead of silently aborting the rest.
 
 ### app/api/dashboard.py
-Auth-guarded `/dashboard/**` routes for agency users. Buildings overview, ticket assign/close/status, codes (with bulk + flyer generation), billing & charges, debt reminders, installment plans, tenant analytics, maintenance log entries.
+Agency-scoped routes. Every route that takes an ID resolves it through an ownership-filtered query (tickets join through Building; tenants are verified against their building; forged form IDs are filtered at the service layer). Money routes write both the append-only ledger (typed transactions) and the cached balance; the storno route creates compensating reversal entries.
 
-### app/api/admin.py
-Auth-guarded `/admin/**` routes for the platform owner. Manages agencies (create, subscription tier, extra buildings, sub-accounts, password reset, billing generation, deletion). `/admin/reset-all` for full demo reset.
-
-### app/api/auth.py
-Form-based login. Compares against `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD` for the default admin account; agency users authenticate against `Agency` records. Sets `session["authenticated"]` (and `session["is_admin"]` for the platform owner).
+### app/api/workers.py + app/services/notify_service.py
+The majstori module. Agency-level pool with E.164-normalized phones; the dispatch UI composes work orders and sends them via deep links (SMS/WhatsApp pre-fill text; Viber can't, so the order is copied to the clipboard before the chat opens). `notify_service` pushes new-ticket alerts to the building's manager chat, falling back to the agency-level chat.
 
 ### app/services/state_machine.py
-Single public method `handle_user_message(session, telegram_id, message_text)`. Routes by `UserStatus`: unregistered → building code → apartment number → active. Active messages call `OpenAIService` for reply + classification, then create the ticket and trigger Twilio for P1.
+Single public entry `handle_user_message()`. Routes by `UserStatus`: language selection (inline keyboard, 6 languages) → one-time apartment code (QR deep-link payloads auto-process after language pick) → active. Active messages run the classifier-first AI pipeline, create tickets, alert the manager, and trigger Twilio for P1.
 
 ### app/services/openai_service.py
-Two OpenAI calls per active tenant message:
-- `get_ai_response()` — conversational reply
-- `classify_message()` — `{category, priority, scope}` JSON
-
-System prompts loaded from `prompts.py`.
-
-### app/services/scheduler.py
-APScheduler started in `lifespan`. Runs `reminder_service.send_daily_debt_reminders()` daily at 12:00 (currently configured for testing cadence — see `project_debt_reminders.md` notes).
-
-### app/services/pdf_service.py
-Generates per-tenant debt analytics card PDFs (transactions, charges, payments) used by both manual and scheduled reminders.
-
-### app/templates/landing.html
-Public homepage. JSON-LD (Organization + SoftwareApplication + FAQPage), Open Graph, Twitter Card, full SEO. Sections: hero, social proof, problem/solution, features grid, FAQ, pricing, contact form.
+All LLM calls through **AsyncOpenAI** (a synchronous client would stall the entire event loop for the duration of each call). Four capabilities: JSON classification (GPT-4o), conversational replies (GPT-4o-mini), message translation for broadcasts, and notification polishing — batched one call per language group.
 
 ---
 
@@ -153,10 +134,10 @@ Public homepage. JSON-LD (Organization + SoftwareApplication + FAQPage), Open Gr
 
 ```python
 from app.core.config import settings
+from app.core.tiers import can, split_installments, TIER_BUILDING_LIMITS
 from app.core.database import async_session, get_db
-from app.models.models import Agency, Building, User, Ticket, Worker, MaintenanceLog
-from app.services.db_service import UserService, BuildingService, TicketService
-from app.services.openai_service import OpenAIService
+from app.models.models import Agency, Building, User, Ticket, Worker
+from app.services.db_service import UserService, TicketService, TransactionService
 ```
 
 ---
@@ -164,14 +145,12 @@ from app.services.openai_service import OpenAIService
 ## Common commands
 
 ```bash
-# Webhook mode (production / staging)
-python app/main.py
+# Run the server (local)
+uvicorn app.main:app --reload
 
-# Polling mode (no webhook needed, local dev)
-python run_bot.py
+# Test suite (throwaway SQLite — never touches production)
+python -m pytest
 
-# One-off operations
-python scripts/init_database.py     # seed sample data
-python scripts/setup_webhook.py     # manually re-register webhook
-python scripts/test_api.py          # functional tests
+# Manually re-register the Telegram webhook (startup does this automatically)
+python scripts/setup_webhook.py
 ```

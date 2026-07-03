@@ -9,10 +9,10 @@ Complete setup guide for Kvart. For a faster path, see [QUICKSTART.md](QUICKSTAR
 | Requirement | Minimum | Notes |
 |-------------|---------|-------|
 | Python | 3.11+ | |
-| PostgreSQL | 13+ | Must be running and accessible |
+| PostgreSQL | 13+ | Optional locally — SQLite override available |
 | Telegram Bot Token | — | Get from [@BotFather](https://t.me/botfather) |
 | OpenAI API Key | — | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
-| Public HTTPS URL | — | Required for Telegram webhook (not localhost) |
+| Public HTTPS URL | — | Required for the Telegram webhook (ngrok for local dev) |
 | Twilio account | optional | Only needed for P1 emergency voice calls |
 
 ---
@@ -25,6 +25,7 @@ python -m venv venv
 .\venv\Scripts\activate        # Windows
 # source venv/bin/activate     # Linux/Mac
 pip install -r requirements.txt
+pip install -r requirements-dev.txt   # pytest tooling (optional)
 ```
 
 ---
@@ -44,15 +45,20 @@ POSTGRES_PASSWORD=your_password
 POSTGRES_HOST=localhost
 POSTGRES_PORT=5432
 POSTGRES_DB=kvart
+# Local dev without Postgres:
+# DATABASE_URL_OVERRIDE=sqlite+aiosqlite:///./kvart.db
 
 # ── TELEGRAM ──────────────────────────────
 TELEGRAM_BOT_TOKEN=1234567890:ABCxxxxx
+TELEGRAM_BOT_USERNAME=YourBotUsername          # for QR deep links
 TELEGRAM_WEBHOOK_URL=https://your-domain.com   # must be public HTTPS
 TELEGRAM_WEBHOOK_PATH=/webhook/telegram
+# TELEGRAM_WEBHOOK_SECRET=                     # optional — derived from token if unset
 
 # ── OPENAI ────────────────────────────────
 OPENAI_API_KEY=sk-xxxxx
-OPENAI_MODEL=gpt-4o-mini        # conversational replies
+OPENAI_MODEL=gpt-4o-mini             # conversational replies
+OPENAI_CLASSIFIER_MODEL=gpt-4o       # ticket classification
 OPENAI_TEMPERATURE=0.7
 
 # ── SERVER ────────────────────────────────
@@ -62,33 +68,33 @@ DEBUG=False
 
 # ── DASHBOARD AUTH ────────────────────────
 SECRET_KEY=change-me-to-a-long-random-string
-DASHBOARD_USERNAME=admin
-DASHBOARD_PASSWORD=admin
+DASHBOARD_USERNAME=admin             # bootstrap credentials for the FIRST login only
+DASHBOARD_PASSWORD=pick-something-strong
+
+# ── LEAD NOTIFICATIONS (optional) ─────────
+# ADMIN_TELEGRAM_CHAT_ID=123456789   # demo-form leads → your Telegram
+# SMTP_HOST=smtp.gmail.com           # demo-form leads → email
+# SMTP_USER= / SMTP_PASS=
 
 # ── TWILIO (optional) ─────────────────────
 # Required only for P1 emergency voice calls to building managers
 # TWILIO_ACCOUNT_SID=ACxxxxx
 # TWILIO_AUTH_TOKEN=xxxxx
 # TWILIO_FROM_NUMBER=+12015551234
-# TWILIO_VOICE_MESSAGE_URL=https://example.com/message.mp3
 ```
 
 ### Telegram bot setup
 1. Message [@BotFather](https://t.me/botfather) on Telegram
 2. `/newbot` → choose a name → choose a username
-3. Copy the token into `TELEGRAM_BOT_TOKEN`
+3. Copy the token into `TELEGRAM_BOT_TOKEN` and the username into `TELEGRAM_BOT_USERNAME`
 
 ### Webhook URL requirement
-The webhook URL must be:
-- Publicly accessible from the internet
-- HTTPS (not HTTP)
-- Not `localhost` or a private IP
-
-For local development, use a tunnel tool like ngrok:
+The webhook URL must be publicly accessible over HTTPS (not `localhost` or a private IP). For local development:
 ```bash
 ngrok http 8000
 # then set TELEGRAM_WEBHOOK_URL=https://<random>.ngrok.io
 ```
+The app registers the webhook itself on startup — including a **secret token** that every incoming update must carry. Requests without it are rejected, so knowing the URL is not enough to spoof updates.
 
 ---
 
@@ -98,188 +104,113 @@ ngrok http 8000
 createdb -U postgres kvart
 ```
 
-Or with a full connection string:
-```bash
-psql -U postgres -c "CREATE DATABASE kvart;"
-```
+That's the only manual step. Tables, enum patches, backfills, and indexes are applied automatically at startup by the idempotent migration runner — there is no separate migrate command, and re-running is always safe.
 
 ---
 
-## Step 4 — Seed sample data
+## Step 4 — Start the server
 
 ```bash
-python scripts/init_database.py
-```
-
-Creates:
-- 3 sample buildings with codes `ZGRADA001`, `ZGRADA002`, `ZGRADA003`
-- Workers assigned to each building
-
----
-
-## Step 5 — Start the server
-
-```bash
-python app/main.py
+uvicorn app.main:app --reload
 ```
 
 On startup the app will:
-1. Initialize all database tables (if they don't exist)
-2. Auto-register the Telegram webhook (if `TELEGRAM_WEBHOOK_URL` is not localhost)
+1. Apply schema migrations (each statement isolated — one failure can't skip the rest)
+2. Register the Telegram webhook with its secret token
+3. Start the monthly debt-reminder scheduler
 
 You should see:
 ```
 🚀 Kvart Backend Starting...
-Database initialized successfully
-Telegram webhook registered: https://your-domain.com/webhook/telegram
-Application started successfully
-🌐 API running on 0.0.0.0:8000
+Schema migrations applied
+Post-create migrations applied
+Telegram webhook registered (with secret): https://your-domain.com/webhook/telegram
+Debt reminder scheduler started (monthly, 1st at 12:00)
 ```
 
 ---
 
-## Step 6 — Access the app
+## Step 5 — First login & seed data
 
 | URL | What you see |
 |-----|-------------|
-| http://localhost:8000/ | Public landing page |
+| http://localhost:8000/ | Public site (audience chooser) |
 | http://localhost:8000/dashboard | Manager dashboard (login required) |
+| http://localhost:8000/dashboard/majstori | Majstor pool |
 | http://localhost:8000/docs | Swagger API docs |
-| http://localhost:8000/health | Health check JSON |
 
-Log into the dashboard with `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD` from `.env`.
+The **first-ever login** with `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD` bootstraps the initial agency account (and claims any pre-existing buildings). After that, agencies are managed from the `/admin` panel by an `is_admin` account. Failed logins are rate-limited: 5 attempts per username, then a 15-minute lockout.
 
----
-
-## Step 7 — Test the bot
-
-Send a message to your Telegram bot:
-1. `/start` → bot asks for building code
-2. Enter `ZGRADA001` → bot asks for apartment number
-3. Enter `42` → you're registered as tenant in apartment 42
-4. Send any message describing a problem → AI classifies and creates a ticket
-
-Check the dashboard at `/dashboard` to see the ticket appear.
+Seed data comes from the UI: create a building, then generate apartment codes (individually, in bulk 1–N, or by CSV/Excel import with m², phones, and starting balances).
 
 ---
 
-## Step 8 — Run the test suite
+## Step 6 — Test the tenant loop
+
+1. In the dashboard, open your building → **Kodovi** → create a code for apartment 1
+2. Message your bot `/start` (or scan the printable QR flyer, which deep-links the code)
+3. Pick a language → enter the code → welcome message confirms activation
+4. Send a problem description → the classifier assigns category + P1–P4 priority, the ticket appears in the dashboard, and the building's manager chat gets an instant alert
+5. Send `/id` to the bot to get any chat's ID — paste it into a building's *Telegram ID upravnika* (or the agency's notify field in `/admin`) to route those alerts
+
+---
+
+## Step 7 — Run the test suite
 
 ```bash
-python scripts/test_api.py
+python -m pytest
 ```
 
-This simulates the full tenant registration flow and verifies all service layers.
-
----
-
-## Common Operations
-
-### View users in the database
-```python
-import asyncio
-from app.core.database import async_session
-from app.models.models import User
-from sqlalchemy import select
-
-async def main():
-    async with async_session() as session:
-        result = await session.execute(select(User))
-        for user in result.scalars():
-            print(f"{user.id}: telegram={user.telegram_id} apt={user.apartment_number} status={user.status}")
-
-asyncio.run(main())
-```
-
-### Reset a stuck tenant registration
-```python
-import asyncio
-from app.core.database import async_session
-from app.services.db_service import UserService
-from app.models.models import UserStatus
-
-async def main():
-    async with async_session() as session:
-        user = await UserService.update_user_status(
-            session, user_id=1, status=UserStatus.unregistered
-        )
-
-asyncio.run(main())
-```
-
-### Drop and recreate all tables
-```bash
-python -c "
-import asyncio
-from app.core.database import engine
-from app.models.models import Base
-from sqlalchemy import text
-
-async def reset():
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-        await conn.run_sync(Base.metadata.create_all)
-
-asyncio.run(reset())
-"
-python scripts/init_database.py
-```
-
----
-
-## System Requirements
-
-| Component | Minimum | Recommended |
-|-----------|---------|-------------|
-| Python | 3.11 | 3.11+ |
-| PostgreSQL | 13 | 15+ |
-| RAM | 512 MB | 2 GB |
-| Storage | 100 MB | 500 MB |
+Covers the paths where bugs cost trust: installment splits summing exactly to the cent, tier gates/limits/prices matching the public pricing page, ledger storno (reversal restores balance, double-reversal refused), E.164 phone normalization, and agency scoping of majstor operations. Tests force a throwaway SQLite database and dummy API keys — they can never touch production services.
 
 ---
 
 ## Troubleshooting
 
 ### "Connection refused to PostgreSQL"
-- Verify PostgreSQL is running
-- Check `POSTGRES_HOST` in `.env` (default: `localhost`)
-- Ensure the database exists: `createdb -U postgres kvart`
+- Verify PostgreSQL is running and `POSTGRES_HOST` is correct
+- Or bypass it locally: `DATABASE_URL_OVERRIDE=sqlite+aiosqlite:///./kvart.db`
 
-### "Telegram webhook not receiving messages"
+### Telegram webhook not receiving messages
 - `TELEGRAM_WEBHOOK_URL` must be public HTTPS
-- Re-register: `python scripts/setup_webhook.py`
 - Check status: `curl https://api.telegram.org/bot<TOKEN>/getWebhookInfo`
+- Re-register manually: `python scripts/setup_webhook.py`
+- A `403` in your app logs means the request came **without the secret token** — that's the guard working; genuine Telegram traffic always carries it after registration
 
 ### Dashboard redirects to /login
-- Ensure `SECRET_KEY`, `DASHBOARD_USERNAME`, `DASHBOARD_PASSWORD` are set in `.env`
-- `SECRET_KEY` must stay consistent — changing it invalidates all existing sessions
+- `SECRET_KEY` must stay consistent — changing it invalidates all sessions
+- In production cookies are https-only; over plain http set `DEBUG=True` locally
+
+### "Previše neuspješnih pokušaja" on login
+- The lockout releases automatically after 15 minutes (or restart the app locally)
 
 ### OpenAI API errors
-- Validate `OPENAI_API_KEY` and check account credits
-- Ensure `gpt-4o-mini` is available in your account tier
+- Validate `OPENAI_API_KEY` and account credits; both `gpt-4o-mini` and `gpt-4o` must be available
 
 ### P1 calls not firing
-- Twilio env vars (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`) must all be set
-- Building must have `manager_phone` populated in the database
+- All three Twilio vars must be set, and the building needs `manager_phone` populated
 
 ---
 
 ## Security Checklist (before production)
 
 - [ ] `DEBUG=False`
-- [ ] `SECRET_KEY` is a long, random string (not the default)
-- [ ] `DASHBOARD_PASSWORD` is not `admin`
-- [ ] `.env` is in `.gitignore` (never committed)
+- [ ] `SECRET_KEY` is a long random string (startup logs a warning if it's the default)
+- [ ] `DASHBOARD_PASSWORD` is strong (it bootstraps the first admin-capable account)
+- [ ] `.env` is gitignored (never committed)
 - [ ] PostgreSQL has a strong password
-- [ ] HTTPS enabled for webhook URL
-- [ ] Database backups configured
 - [ ] OpenAI API key has spend limits set
+- [ ] Database backups configured
+- [x] Webhook secret-token verification — automatic
+- [x] Login rate limiting / lockout — automatic
+- [x] https-only signed session cookies — automatic when `DEBUG=False`
+- [x] Multi-tenant ownership checks on every dashboard route — enforced in code
 
 ---
 
 ## Next Steps
 
-- Customize AI system prompts: [app/services/prompts.py](app/services/prompts.py)
-- Add buildings and workers via the dashboard or directly in the DB
-- Deploy to Railway or Heroku — see README.md for deployment instructions
-- Check ARCHITECTURE.md for system design details
+- Customize AI system prompts: `app/services/prompts.py`
+- Add majstori and route work orders from `/dashboard/majstori`
+- Deploy to Railway: connect the repo, add a PostgreSQL service, set env vars, `git push`
+- Read [ARCHITECTURE.md](ARCHITECTURE.md) for system design details

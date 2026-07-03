@@ -6,10 +6,10 @@ Get Kvart running locally in under 10 minutes.
 
 ```bash
 python --version    # 3.11+
-psql --version      # PostgreSQL client
+psql --version      # PostgreSQL client (or skip — SQLite override below)
 ```
 
-You also need: Telegram bot token, OpenAI API key, public HTTPS URL for webhook.
+You also need: Telegram bot token, OpenAI API key, and a public HTTPS URL for the webhook (ngrok works for local testing).
 
 ## 2. Install
 
@@ -33,66 +33,63 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 POSTGRES_HOST=localhost
 POSTGRES_DB=kvart
+# or skip Postgres entirely for local dev:
+# DATABASE_URL_OVERRIDE=sqlite+aiosqlite:///./kvart.db
 
 TELEGRAM_BOT_TOKEN=YOUR_BOT_TOKEN
+TELEGRAM_BOT_USERNAME=YourBotUsername
 TELEGRAM_WEBHOOK_URL=https://your-domain.com
 
 OPENAI_API_KEY=YOUR_OPENAI_KEY
 
 SECRET_KEY=change-me-to-something-long-and-random
 DASHBOARD_USERNAME=admin
-DASHBOARD_PASSWORD=admin
+DASHBOARD_PASSWORD=pick-something-strong
 ```
 
 ## 4. Database
 
 ```bash
-createdb -U postgres kvart
-python scripts/init_database.py
+createdb -U postgres kvart      # skip if using the SQLite override
 ```
+
+Tables and migrations apply themselves on first startup — there is no separate migration step.
 
 ## 5. Start
 
 ```bash
-python app/main.py
+uvicorn app.main:app --reload
 ```
+
+Startup registers the Telegram webhook automatically (with a secret token) when `TELEGRAM_WEBHOOK_URL` is a public host.
 
 ## 6. Open
 
 | URL | Purpose |
 |-----|---------|
-| http://localhost:8000/ | Landing page |
+| http://localhost:8000/ | Public site (audience chooser) |
 | http://localhost:8000/dashboard | Manager dashboard |
+| http://localhost:8000/dashboard/majstori | Majstor pool + dispatch |
 | http://localhost:8000/docs | API docs |
 | http://localhost:8000/health | Health check |
 
-Log in at `/dashboard` with your `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`.
+First-ever login with `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD` bootstraps the initial agency account.
 
-## 7. Test the bot
+## 7. Test the full loop
 
-Message your Telegram bot:
-1. Enter `ZGRADA001` as building code
-2. Enter an apartment number (e.g. `12`)
-3. Send any problem description — AI classifies it and creates a ticket
+1. In the dashboard: create a building, then open **Kodovi** and generate an apartment code
+2. Message your bot `/start` → pick a language → enter the code → you're an active tenant
+3. Send a problem description ("curi cijev u kupatilu") → the AI classifies it and a ticket appears on the building page
+4. Send `/id` to the bot, paste the ID into the building's *Telegram ID upravnika* field → the next report pings you on Telegram instantly
 
-Check `/dashboard` to see the ticket.
+## 8. Run the tests
 
-## Sample building codes (after init_database.py)
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
 
-| Code | Building |
-|------|---------|
-| `ZGRADA001` | Zgrada A – Centar |
-| `ZGRADA002` | Zgrada B – Novi grad |
-| `ZGRADA003` | Zgrada C – Vendome |
-
-## Quick command reference
-
-| Command | Purpose |
-|---------|---------|
-| `python app/main.py` | Start the server |
-| `python scripts/init_database.py` | Seed / reset sample data |
-| `python scripts/setup_webhook.py` | Manually register Telegram webhook |
-| `python scripts/test_api.py` | Run functional tests |
+The suite runs against a throwaway SQLite database — it can never touch production data.
 
 ## Debug mode
 
@@ -101,7 +98,7 @@ Check `/dashboard` to see the ticket.
 DEBUG=True
 ```
 
-Enables verbose logging, stack traces in 500 errors, and the `/config` endpoint.
+Enables verbose logging and stack traces in 500 responses. Session cookies drop the https-only flag so local http logins work.
 
 ---
 
